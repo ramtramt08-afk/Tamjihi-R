@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>نظم وقتك صح بالقروب الصح</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    font-family:'Cairo', sans-serif;
+    background:linear-gradient(135deg,#0b0f1a,#141e30,#243b55);
+    color:#fff;
+}
+header{
+    text-align:center;
+    padding:35px 20px 10px;
+}
+header h1{
+    margin:0;
+    font-size:32px;
+}
+header p{
+    margin:10px 0;
+    font-size:16px;
+    color:#ccc;
+}
+header a{
+    color:#00ffd5;
+    text-decoration:none;
+    font-weight:bold;
+}
+.container{
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+.card{
+    background:rgba(0,0,0,0.55);
+    border-radius:18px;
+    padding:22px;
+    margin-bottom:20px;
+    box-shadow:0 0 20px rgba(0,255,213,0.08);
+}
+h2{
+    margin-top:0;
+    color:#00ffd5;
+}
+input{
+    width:100%;
+    padding:14px;
+    margin:10px 0;
+    border-radius:12px;
+    border:none;
+    font-size:16px;
+}
+button{
+    background:#00ffd5;
+    color:#000;
+    border:none;
+    padding:14px 30px;
+    border-radius:12px;
+    font-size:16px;
+    cursor:pointer;
+}
+button:hover{
+    opacity:0.85;
+}
+.hidden{
+    display:none;
+}
+.task{
+    background:#111;
+    padding:12px;
+    border-radius:10px;
+    margin:8px 0;
+    border-left:4px solid #00ffd5;
+}
+.footer{
+    text-align:center;
+    font-size:14px;
+    color:#aaa;
+    margin:40px 0 20px;
+}
+.footer a{
+    color:#00ffd5;
+    text-decoration:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>نظم وقتك صح بالقروب الصح</h1>
+<p>
+هذا التطبيق تابع لقروب التوجيهي على تيليجرام  
+<br>
+<a href="https://t.me/Jordanian_Tawjihi_2008" target="_blank">
+https://t.me/Jordanian_Tawjihi_2008
+</a>
+</p>
+<p>
+للتواصل مع المدير:
+<a href="https://t.me/R_0_T_8" target="_blank">@R_0_T_8</a>
+</p>
+</header>
+
+<div class="container">
+
+<!-- تسجيل الدخول -->
+<div class="card" id="loginCard">
+<h2>الدخول</h2>
+<input id="nameInput" placeholder="اسمك">
+<input id="codeInput" placeholder="كود الدخول">
+<button onclick="login()">دخول</button>
+</div>
+
+<!-- لوحة المدير -->
+<div class="card hidden" id="managerPanel">
+<h2>لوحة المدير</h2>
+<p>صلاحية كاملة لإدارة التطبيق</p>
+</div>
+
+<!-- لوحة الأدمن -->
+<div class="card hidden" id="adminPanel">
+<h2>لوحة الأدمن</h2>
+<div id="allTasks"></div>
+</div>
+
+<!-- لوحة الطالب -->
+<div class="card hidden" id="studentPanel">
+<h2>مهمتك اليوم</h2>
+<input id="subject" placeholder="المادة">
+<input id="taskText" placeholder="المهمة">
+<button onclick="addTask()">إضافة المهمة</button>
+<div id="myTasks"></div>
+</div>
+
+</div>
+
+<div class="footer">
+© جميع الحقوق محفوظة – نظم وقتك صح بالقروب الصح
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// عناصر الصفحة
+const loginCard = document.getElementById("loginCard");
+const managerPanel = document.getElementById("managerPanel");
+const adminPanel = document.getElementById("adminPanel");
+const studentPanel = document.getElementById("studentPanel");
+const myTasks = document.getElementById("myTasks");
+const allTasks = document.getElementById("allTasks");
+
+// Firebase
+const firebaseConfig = {
+  apiKey: "PUT_API_KEY",
+  databaseURL: "PUT_DB_URL",
+  projectId: "PUT_PROJECT_ID"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// الأكواد
+const STUDENT_CODE = "2008";
+const ADMIN_CODE   = "ADMIN2008";
+const MANAGER_CODE = "KING2008";
+
+let currentUser = {};
+
+// تسجيل الدخول
+function login(){
+    const name = document.getElementById("nameInput").value.trim();
+    const code = document.getElementById("codeInput").value.trim();
+
+    if(!name || !code){
+        alert("أدخل الاسم والكود");
+        return;
+    }
+
+    if(code === MANAGER_CODE) currentUser.role = "manager";
+    else if(code === ADMIN_CODE) currentUser.role = "admin";
+    else if(code === STUDENT_CODE) currentUser.role = "student";
+    else{
+        alert("كود غير صحيح");
+        return;
+    }
+
+    currentUser.name = name;
+
+    loginCard.classList.add("hidden");
+
+    if(currentUser.role === "manager"){
+        managerPanel.classList.remove("hidden");
+    }
+    if(currentUser.role === "admin"){
+        adminPanel.classList.remove("hidden");
+        loadAllTasks();
+    }
+    if(currentUser.role === "student"){
+        studentPanel.classList.remove("hidden");
+        loadMyTasks();
+    }
+}
+
+// إضافة مهمة
+function addTask(){
+    if(!subject.value || !taskText.value) return;
+
+    db.ref("tasks").push({
+        name: currentUser.name,
+        subject: subject.value,
+        task: taskText.value
+    });
+
+    subject.value = "";
+    taskText.value = "";
+}
+
+// مهام الطالب
+function loadMyTasks(){
+    db.ref("tasks").on("value", snap=>{
+        let html = "";
+        snap.forEach(c=>{
+            if(c.val().name === currentUser.name){
+                html += `<div class="task">📘 ${c.val().subject} – ${c.val().task}</div>`;
+            }
+        });
+        myTasks.innerHTML = html;
+    });
+}
+
+// مهام الجميع (للأدمن)
+function loadAllTasks(){
+    db.ref("tasks").on("value", snap=>{
+        let html = "";
+        snap.forEach(c=>{
+            html += `<div class="task">👤 ${c.val().name} | ${c.val().subject} – ${c.val().task}</div>`;
+        });
+        allTasks.innerHTML = html;
+    });
+}
+</script>
+
+</body>
+</html>
